@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cross-Modal XAI for Medical Diagnosis</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Cross-Modal Explainable AI <span>for Medical Diagnosis</span></h1>
+    <p class="subtitle">Chest X-ray triage demo &mdash; classification, Grad-CAM explanation, and uncertainty quantification</p>
+  </header>
+
+  <main>
+    <section class="panel upload-panel">
+      <label for="file-input" class="dropzone" id="dropzone">
+        <span id="dropzone-text">Click to choose a chest X-ray image (PNG/JPEG)</span>
+        <input type="file" id="file-input" accept="image/png, image/jpeg" hidden />
+      </label>
+      <img id="preview" alt="" hidden />
+      <button id="analyze-btn" disabled>Analyze</button>
+      <p class="hint">
+        No image handy? Run <code>python sample_data/generate_sample_xrays.py</code>
+        and upload one of the generated files to test the pipeline end-to-end.
+      </p>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section class="panel results-panel" id="results" hidden>
+      <div class="results-grid">
+        <div class="result-card">
+          <h2>Grad-CAM Explanation</h2>
+          <img id="heatmap-img" alt="Grad-CAM heatmap overlay" />
+          <p class="region-text" id="region-text"></p>
+        </div>
+
+        <div class="result-card">
+          <h2>Predicted Findings</h2>
+          <div id="pathology-list"></div>
+        </div>
+
+        <div class="result-card">
+          <h2>Uncertainty (Monte Carlo Dropout)</h2>
+          <div class="uncertainty-bar-track">
+            <div class="uncertainty-bar-fill" id="uncertainty-fill"></div>
+          </div>
+          <p id="uncertainty-text"></p>
+          <p id="defer-banner" class="defer-banner" hidden>
+            ⚠ High epistemic uncertainty &mdash; deferring to a human radiologist.
+          </p>
+        </div>
+
+        <div class="result-card report-card">
+          <h2>Generated Report</h2>
+          <p id="report-text"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Final-year B.Tech project &middot; Pretrained vision model, no GPU training required &middot; Runs entirely on CPU</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
