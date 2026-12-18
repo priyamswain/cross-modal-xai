@@ -17,6 +17,10 @@ explanations + Monte-Carlo-Dropout uncertainty quantification + a
 generated text report, with an automatic "defer to human radiologist"
 flag when the model is uncertain.
 
+<img width="1440" height="813" alt="Screenshot 2026-12-18 at 3 23 58 PM" src="https://github.com/user-attachments/assets/c3b7b246-52fb-4101-a8ef-38e1e22adcda" />
+<img width="1440" height="812" alt="Screenshot 2026-12-18 at 3 23 49 PM" src="https://github.com/user-attachments/assets/2cff78f6-3ea8-49f2-b9a7-8066970ba191" />
+<img width="1440" height="811" alt="Screenshot 2026-12-18 at 3 23 38 PM" src="https://github.com/user-attachments/assets/c1a27b5f-21ed-4bb7-8a3c-2545c15a9ada" />
+
 Demo Video --
 
 
