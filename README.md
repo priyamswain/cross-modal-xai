@@ -25,7 +25,8 @@ https://github.com/user-attachments/assets/dc2dd006-6e4c-4aa6-8ccf-6e979b519b58
 
 model for XAI --
 
-http://127.0.0.1:8001/
+first run this ->  uvicorn app:app --port 8001
+then this ->  http://127.0.0.1:8001/
 
 
 
