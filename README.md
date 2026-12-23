@@ -1,4 +1,3 @@
----
 
 [**Try the live app →**](https://huggingface.co/spaces/priyamswain/cross-modal-xai)
 title: Cross Modal XAI Medical Diagnosis
