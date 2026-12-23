@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Modal Explainable AI v2</title>
+<style>
+  :root { --navy:#0B1F3A; --teal:#0B7A78; --tl:#2EC4B6; --tint:#E3F4F2; --orange:#F28C28;
+          --bg:#F4F8FA; --muted:#4C6278; --line:#D5E1E8; --green:#127A3E; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; background:var(--bg); color:var(--navy); }
+  header { background:var(--navy); color:#fff; padding:24px 20px; text-align:center; }
+  header h1 { margin:0; font-size:28px; }
+  header p { margin:6px 0 0; color:#C9D8E4; }
+  .badge { display:inline-block; margin:10px 4px 0; background:var(--tl); color:var(--navy); font-weight:700; font-size:13px; padding:4px 12px; border-radius:999px; }
+  .badge.warn { background:var(--orange); }
+  nav { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); display:flex; justify-content:center; gap:4px; padding:8px; flex-wrap:wrap; }
+  nav a { color:var(--navy); text-decoration:none; font-weight:600; font-size:14px; padding:6px 12px; border-radius:999px; }
+  nav a:hover { background:var(--tint); }
+  main { max-width:1180px; margin:22px auto; padding:0 16px; display:grid; gap:20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; }
+  h2 { margin:0 0 6px; font-size:20px; }
+  .sub { margin:0 0 16px; color:var(--muted); font-size:14px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:860px) { .grid, .feat-grid { grid-template-columns:1fr !important; } }
+  .hidden { display:none !important; }
+  .perf { display:grid; grid-template-columns:260px 1fr; gap:24px; align-items:start; }
+  @media (max-width:860px) { .perf { grid-template-columns:1fr; } }
+  .bigacc { background:var(--tint); border-radius:14px; padding:18px; text-align:center; }
+  .bigacc b { display:block; font-size:52px; line-height:1.05; }
+  .bigacc span { font-size:13px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { background:var(--navy); color:#fff; text-align:left; padding:9px; }
+  td { padding:9px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.num { text-align:right; font-weight:700; white-space:nowrap; }
+  tr.ours td { background:var(--tint); font-weight:700; }
+  .drop { border:2px dashed #9FB3C4; border-radius:12px; padding:26px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.over { border-color:var(--teal); background:var(--tint); }
+  #preview { display:none; max-width:220px; margin:14px auto 0; border-radius:10px; }
+  .actions { text-align:center; margin-top:14px; }
+  button { background:var(--teal); color:#fff; border:0; font-size:16px; font-weight:700; padding:12px 30px; border-radius:10px; cursor:pointer; }
+  button:disabled { background:#9FB3C4; cursor:default; }
+  button.small { font-size:12px; padding:5px 10px; border-radius:8px; background:var(--navy); }
+  button.small.active { background:var(--orange); color:var(--navy); }
+  .verdict { border-radius:14px; padding:18px 22px; font-size:20px; font-weight:800; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .verdict.pos { background:#FDE7E1; color:#8A2A12; }
+  .verdict.neg { background:var(--tint); color:#0A5F5D; }
+  .verdict .flagpill { font-size:14px; background:var(--orange); color:var(--navy); padding:6px 12px; border-radius:999px; }
+  img.heat { width:100%; border-radius:12px; display:block; }
+  .muted { color:var(--muted); font-size:14px; }
+  .big { font-size:40px; font-weight:800; margin:2px 0; }
+  .track { position:relative; height:14px; background:#E1E9EF; border-radius:7px; margin:8px 0 6px; }
+  .fill { height:14px; border-radius:7px; width:0; transition:width .8s ease; }
+  .mark { position:absolute; top:-6px; width:3px; height:26px; background:var(--navy); border-radius:2px; }
+  .mrow { display:grid; grid-template-columns:110px 1fr 54px; gap:8px; align-items:center; font-size:13px; margin:6px 0; }
+  .mrow .track { margin:0; }
+  .flag { margin-top:14px; padding:12px 14px; border-radius:10px; font-weight:700; }
+  .flag.on { background:var(--orange); color:var(--navy); }
+  .flag.off { background:var(--tint); color:#0A5F5D; }
+  .feat-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; }
+  .feat { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .feat .top { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+  .feat .n { font-weight:700; font-size:14px; }
+  .feat .n i { font-style:normal; color:var(--teal); margin-right:6px; }
+  .feat .v { font-weight:800; font-size:18px; white-space:nowrap; }
+  .feat .gauge { height:6px; background:#EEF3F6; border-radius:3px; margin:8px 0 6px; position:relative; }
+  .feat .gauge div { position:absolute; top:-4px; width:14px; height:14px; border-radius:50%; background:var(--teal); border:2px solid #fff; margin-left:-7px; }
+  .feat .m { font-size:12.5px; color:var(--muted); }
+  .threeimg { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+  .threeimg img { width:100%; border-radius:10px; background:#000; }
+  .threeimg p { margin:4px 0 0; font-size:12px; color:var(--muted); }
+  canvas { width:100%; height:140px; display:block; margin-top:8px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .stat { background:var(--tint); border-radius:10px; padding:10px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { font-size:12px; color:var(--muted); }
+  .bar { display:grid; grid-template-columns:96px 1fr 70px; gap:8px; align-items:center; font-size:13px; margin:5px 0; }
+  .bar .t2 { height:12px; background:#EEF3F6; border-radius:6px; position:relative; }
+  .bar .t2 div { position:absolute; top:0; height:12px; border-radius:6px; }
+  .strip { display:grid; grid-template-columns:repeat(32,1fr); gap:2px; margin-top:8px; }
+  .strip div { height:18px; border-radius:2px; }
+  .cond { display:grid; grid-template-columns:200px 1fr 50px 96px; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
+  .cond .nm { font-weight:600; font-size:14px; }
+  .cond .pl { font-size:12px; color:var(--muted); font-weight:400; }
+  .cond .sc { text-align:right; font-weight:700; }
+  .cond .track { margin:0; }
+  .pill { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; margin-left:6px; background:var(--orange); color:var(--navy); }
+  #report { line-height:1.6; }
+  .err { color:#B42318; font-weight:600; text-align:center; margin-top:10px; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cross-Modal Explainable AI</h1>
+  <p>Chest X-ray triage: predicts, explains, extracts features, measures doubt and hands unsure cases to a radiologist</p>
+  <span class="badge" id="modeBadge">Loading model…</span><span class="badge" id="accBadge" style="display:none"></span>
+</header>
+<nav>
+  <a href="#s-perf">Accuracy</a><a href="#s-upload">Upload</a><a href="#s-pneu">Pneumonia</a><a href="#s-feat">10 features</a><a href="#s-deep">Deep features</a><a href="#s-multi">18 conditions</a><a href="#s-report">Report</a>
+</nav>
+
+<main>
+  <section class="card" id="s-perf">
+    <h2>Measured accuracy on the official test set</h2>
+    <p class="sub">Kaggle Chest X-Ray Pneumonia test split: 624 X-rays never used for training. The decision threshold was chosen on validation data only.</p>
+    <div class="perf">
+      <div class="bigacc"><b id="accBig">–</b><span>accuracy</span></div>
+      <div>
+        <table id="perfTable"></table>
+        <p class="muted" id="deferNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="s-upload">
+    <h2>1. Upload a chest X-ray</h2>
+    <div id="drop" class="drop">Click to choose an image, or drop it here (PNG or JPEG)
+      <input id="file" type="file" accept="image/*" hidden>
+    </div>
+    <img id="preview" alt="Preview of the chosen X-ray">
+    <div class="actions"><button id="go" disabled>Analyze</button></div>
+    <div id="error" class="err"></div>
+  </section>
+
+  <div id="results" class="hidden" style="display:grid;gap:20px">
+    <div id="verdict" class="verdict"></div>
+
+    <section id="s-pneu" class="grid">
+      <div class="card">
+        <h2>2. Where the model looked (Grad-CAM)</h2>
+        <p class="sub">Averaged over all models in the ensemble. Red = most attention.</p>
+        <img id="heat" class="heat" alt="Grad-CAM heatmap for pneumonia">
+        <p class="muted">Attention is concentrated in the <b id="region"></b>.</p>
+      </div>
+      <div class="card">
+        <h2>3. Pneumonia prediction and uncertainty</h2>
+        <div class="muted">Ensemble pneumonia probability</div>
+        <div class="big" id="prob"></div>
+        <div class="track"><div class="fill" id="probfill" style="background:var(--teal)"></div><div class="mark" id="probmark"></div></div>
+        <div class="muted">Black line = decision threshold (<span id="dthr"></span>), chosen on validation data.</div>
+        <h3 style="font-size:15px;margin:18px 0 4px">Each model's answer</h3>
+        <div id="perModel"></div>
+        <h3 style="font-size:15px;margin:18px 0 4px">Uncertainty</h3>
+        <div class="muted">Predictive entropy: <b id="ent"></b> (flag above <span id="ethr"></span>) · MC Dropout spread: <b id="mcs"></b></div>
+        <div class="track"><div class="fill" id="entfill"></div><div class="mark" id="entmark"></div></div>
+        <div class="flag" id="flag"></div>
+      </div>
+    </section>
+
+    <section id="s-feat" class="card">
+      <h2>4. Feature extraction: 10 image features</h2>
+      <p class="sub">Measured directly from the X-ray pixels with OpenCV and scikit-image. The dot shows where this X-ray sits on each feature's typical range.</p>
+      <div class="feat-grid" id="featGrid"></div>
+      <div class="grid" style="margin-top:16px">
+        <div>
+          <h3 style="font-size:15px;margin:0">Grey-level histogram</h3>
+          <p class="muted" style="margin:2px 0 0">Pixel count at each brightness, black (left) to white (right).</p>
+          <canvas id="hist" width="600" height="140"></canvas>
+        </div>
+        <div class="threeimg">
+          <div><img id="zones" alt="X-ray with the lung zones used for the features marked"><p>Lung zones used</p></div>
+          <div><img id="clahe" alt="Contrast-enhanced X-ray"><p>Contrast enhanced (CLAHE)</p></div>
+          <div><img id="edges" alt="Edge map of the X-ray"><p>Edge map (Canny)</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s-deep" class="card">
+      <h2>5. Deep feature extraction</h2>
+      <p class="sub">The fine-tuned DenseNet121 turns the X-ray into 1,024 learned numbers before deciding.</p>
+      <div class="grid">
+        <div>
+          <div class="stats" id="dstats"></div>
+          <h3 style="font-size:15px;margin:6px 0 4px">Top 10 features behind the decision</h3>
+          <p class="muted" style="margin:0 0 8px"><span style="color:#C2410C;font-weight:700">Orange</span> pushes towards pneumonia, <span style="color:var(--teal);font-weight:700">teal</span> towards normal.</p>
+          <div id="dbars"></div>
+        </div>
+        <div>
+          <h3 style="font-size:15px;margin:0 0 4px">First 64 of 1,024 learned feature values</h3>
+          <p class="muted" style="margin:0">Darker = stronger activation.</p>
+          <div class="strip" id="strip"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s-multi" class="grid">
+      <div class="card">
+        <h2>6. 18-condition screen</h2>
+        <p class="sub">Pretrained TorchXRayVision model (not fine-tuned on this dataset). <span class="pill" style="margin:0">above</span> = over its 50% threshold, worth a closer look.</p>
+        <div id="conds"></div>
+      </div>
+      <div class="card">
+        <h2 id="mhTitle">Heatmap</h2>
+        <p class="sub" id="mhPlain"></p>
+        <img id="mheat" class="heat" alt="Grad-CAM heatmap for the selected condition">
+        <p class="muted">Attention is concentrated in the <b id="mregion"></b>.</p>
+      </div>
+    </section>
+
+    <section id="s-report" class="card">
+      <h2>7. Generated report</h2>
+      <p id="report"></p>
+    </section>
+  </div>
+</main>
+<footer>B.Tech final-year project · decision support only, not a medical device.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+let chosen = null, conds = [];
+
+async function loadInfo() {
+  try {
+    const i = await (await fetch("/api/info")).json();
+    $("modeBadge").textContent = i.mode;
+    const m = i.test_metrics;
+    if (!m) { $("accBig").textContent = "n/a"; return; }
+    $("accBig").textContent = pct(m.accuracy, 1);
+    const ab = $("accBadge");
+    ab.style.display = "inline-block";
+    ab.textContent = "Test accuracy " + pct(m.accuracy, 1);
+    if (m.accuracy < 0.9) ab.classList.add("warn");
+    let rows = "<tr><th>Model</th><th style='text-align:right'>Accuracy</th><th>Notes</th></tr>";
+    i.baselines.forEach(b => rows += `<tr><td>${b.paper}</td><td class="num">${pct(b.accuracy,1)}</td><td class="muted">${b.same_test_set ? "same official test set" : "same dataset; check split"}</td></tr>`);
+    rows += `<tr class="ours"><td>Ours: ${i.mode}</td><td class="num">${pct(m.accuracy,1)}</td><td>AUROC ${m.auroc.toFixed(3)} · sensitivity ${pct(m.sensitivity,1)} · specificity ${pct(m.specificity,1)}${m.f1 ? " · F1 " + pct(m.f1,1) : ""}</td></tr>`;
+    $("perfTable").innerHTML = rows;
+    if (i.deferral) {
+      const d = i.deferral;
+      $("deferNote").textContent = `Safety rule: ${pct(d.flagged_fraction,1)} of test X-rays are sent to a radiologist. ` +
+        `Accuracy on the cases the model keeps: ${pct(d.accuracy_on_kept,1)}. Error rate inside flagged cases: ${pct(d.error_rate_in_flagged,1)} vs ${pct(d.error_rate_overall,1)} overall.`;
+    }
+  } catch (e) { $("modeBadge").textContent = "Backend not reachable"; }
+}
+loadInfo();
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => pick(e.target.files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); pick(e.dataTransfer.files[0]); };
+function pick(f) {
+  if (!f) return;
+  chosen = f;
+  $("drop").firstChild.textContent = f.name;
+  $("preview").src = URL.createObjectURL(f); $("preview").style.display = "block";
+  $("go").disabled = false; $("error").textContent = "";
+}
+
+$("go").onclick = async () => {
+  if (!chosen) return;
+  $("go").disabled = true; $("go").textContent = "Analyzing… (10–30 s on a laptop)"; $("error").textContent = "";
+  const fd = new FormData(); fd.append("file", chosen);
+  try {
+    const r = await fetch("/api/analyze", { method: "POST", body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || "Analysis failed");
+    show(d);
+  } catch (err) { $("error").textContent = err.message; }
+  finally { $("go").disabled = false; $("go").textContent = "Analyze"; }
+};
+
+function show(d) {
+  $("results").classList.remove("hidden");
+  const p = d.pneumonia;
+  const v = $("verdict");
+  v.className = "verdict " + (p.positive ? "pos" : "neg");
+  v.innerHTML = (p.positive ? "Pneumonia likely" : "No pneumonia detected") + ` (${pct(p.probability)})` +
+    (p.flagged ? `<span class="flagpill">⚠ Uncertain: sent to a radiologist</span>` : "");
+
+  $("heat").src = "data:image/png;base64," + d.heatmap_png;
+  $("region").textContent = d.region;
+  $("prob").textContent = pct(p.probability);
+  $("probfill").style.width = pct(p.probability, 2);
+  $("probfill").style.background = p.positive ? "#E4572E" : "var(--teal)";
+  $("probmark").style.left = pct(p.decision_threshold, 2);
+  $("dthr").textContent = p.decision_threshold.toFixed(2);
+  $("perModel").innerHTML = p.per_model.map((x, i) => `<div class="mrow"><span>Model ${i+1}</span>
+    <div class="track"><div class="fill" style="width:${pct(x,2)};background:${x >= p.decision_threshold ? "#E4572E" : "var(--teal)"}"></div><div class="mark" style="left:${pct(p.decision_threshold,2)}"></div></div>
+    <b style="text-align:right">${pct(x)}</b></div>`).join("");
+  $("ent").textContent = p.entropy.toFixed(3);
+  $("ethr").textContent = p.entropy_threshold.toFixed(3);
+  $("mcs").textContent = p.mc_dropout_spread.toFixed(3);
+  $("entfill").style.width = Math.max(1, Math.min(100, p.entropy / 0.693 * 100)) + "%";
+  $("entfill").style.background = p.flagged ? "linear-gradient(90deg,#F28C28,#E4572E)" : "var(--tl)";
+  $("entmark").style.left = Math.min(100, p.entropy_threshold / 0.693 * 100) + "%";
+  $("flag").className = "flag " + (p.flagged ? "on" : "off");
+  $("flag").textContent = p.flagged
+    ? (p.models_disagree ? "⚠ The models disagree. Sent to a human radiologist." : "⚠ Uncertainty above the validated threshold. Sent to a human radiologist.")
+    : "✓ Models agree and uncertainty is low.";
+
+  // 10 features
+  const F = d.features;
+  $("featGrid").innerHTML = F.features.map((f, i) => `<div class="feat">
+      <div class="top"><span class="n"><i>${i+1}</i>${f.name}</span><span class="v">${f.value}${f.unit && f.unit !== "ratio" ? " " + f.unit : ""}</span></div>
+      <div class="gauge"><div style="left:${f.position*100}%"></div></div>
+      <div class="m">${f.meaning}</div></div>`).join("");
+  drawHist(F.histogram);
+  $("zones").src = "data:image/png;base64," + F.zones_png;
+  $("clahe").src = "data:image/png;base64," + F.clahe_png;
+  $("edges").src = "data:image/png;base64," + F.edges_png;
+
+  // deep
+  const D = d.deep;
+  $("dstats").innerHTML = [["Learned features", D.length], ["Active", D.active_percent + "%"], ["Strength (L2)", D.l2_norm]]
+    .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
+  const mx = Math.max(...D.top.map(t => Math.abs(t.contribution)), 1e-6);
+  $("dbars").innerHTML = D.top.map(t => { const w = Math.abs(t.contribution)/mx*50, pos = t.contribution >= 0;
+    return `<div class="bar"><span>Feature #${t.feature}</span><div class="t2"><div style="left:${pos?50:50-w}%;width:${w}%;background:${pos?"var(--orange)":"var(--teal)"}"></div><div style="left:50%;width:2px;background:var(--navy)"></div></div><span style="text-align:right;font-weight:700">${pos?"+":""}${t.contribution.toFixed(3)}</span></div>`; }).join("");
+  const sm = Math.max(...D.preview, 1e-6);
+  $("strip").innerHTML = D.preview.map((x, i) => `<div title="feature ${i}: ${x}" style="background:rgba(11,122,120,${0.08 + 0.92*x/sm})"></div>`).join("");
+
+  // conditions
+  conds = d.conditions;
+  $("conds").innerHTML = conds.map((c, i) => `<div class="cond">
+    <div class="nm">${c.name}${c.above ? '<span class="pill">above</span>' : ""}<div class="pl">${c.plain}</div></div>
+    <div class="track"><div class="fill" style="width:${pct(c.score,2)};background:${c.above ? "var(--orange)" : "var(--teal)"}"></div></div>
+    <div class="sc">${pct(c.score)}</div>
+    <div>${c.heatmap_png ? `<button class="small" data-i="${i}">View heatmap</button>` : ""}</div></div>`).join("");
+  document.querySelectorAll("#conds button").forEach(b => b.onclick = () => showCond(+b.dataset.i));
+  showCond(0);
+
+  $("report").textContent = d.report;
+  v.scrollIntoView({ behavior: "smooth" });
+}
+
+function showCond(i) {
+  const c = conds[i];
+  if (!c || !c.heatmap_png) return;
+  $("mhTitle").textContent = `Heatmap: ${c.name} (${pct(c.score)})`;
+  $("mhPlain").textContent = c.plain ? "Means: " + c.plain + "." : "";
+  $("mheat").src = "data:image/png;base64," + c.heatmap_png;
+  $("mregion").textContent = c.region;
+  document.querySelectorAll("#conds button").forEach(b => b.classList.toggle("active", +b.dataset.i === i));
+}
+
+function drawHist(h) {
+  const c = $("hist"), x = c.getContext("2d"), W = c.width, H = c.height, m = Math.max(...h);
+  x.clearRect(0, 0, W, H);
+  const bw = W / h.length;
+  h.forEach((v, i) => {
+    const g = Math.round(i / (h.length - 1) * 255);
+    x.fillStyle = "#0B7A78"; x.fillRect(i*bw+1, H-20-(v/m)*(H-28), bw-2, (v/m)*(H-28));
+    x.fillStyle = `rgb(${g},${g},${g})`; x.fillRect(i*bw, H-14, bw, 10);
+  });
+}
+</script>
+</body>
+</html>

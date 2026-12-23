@@ -1,0 +1,61 @@
+{
+ "models": [
+  "ens_seed1.pt",
+  "ens_seed2.pt",
+  "ens_seed3.pt"
+ ],
+ "tta": true,
+ "mc_passes": 0,
+ "at_0.5": {
+  "threshold": 0.5,
+  "accuracy": 0.907051282051282,
+  "auroc": 0.9730221345605962,
+  "sensitivity": 0.9897435897435898,
+  "specificity": 0.7692307692307693,
+  "precision": 0.8772727272727273,
+  "f1": 0.9301204819277108,
+  "confusion": {
+   "tn": 180,
+   "fp": 54,
+   "fn": 4,
+   "tp": 386
+  }
+ },
+ "at_val_threshold": {
+  "threshold": 0.285,
+  "accuracy": 0.875,
+  "auroc": 0.9730221345605962,
+  "sensitivity": 0.9974358974358974,
+  "specificity": 0.6709401709401709,
+  "precision": 0.8347639484978541,
+  "f1": 0.9088785046728972,
+  "confusion": {
+   "tn": 157,
+   "fp": 77,
+   "fn": 1,
+   "tp": 389
+  }
+ },
+ "deferral": {
+  "5%": {
+   "accuracy_on_kept": 0.9106239460370995,
+   "error_rate_in_flagged": 0.8064516129032258
+  },
+  "10%": {
+   "accuracy_on_kept": 0.9359430604982206,
+   "error_rate_in_flagged": 0.6774193548387096
+  },
+  "15%": {
+   "accuracy_on_kept": 0.9377358490566038,
+   "error_rate_in_flagged": 0.4787234042553192
+  }
+ },
+ "entropy_threshold": 0.4627378582954407,
+ "at_entropy_threshold": {
+  "flagged_fraction": 0.16025641025641027,
+  "accuracy_on_kept": 0.9427480916030534,
+  "error_rate_in_flagged": 0.48,
+  "error_rate_overall": 0.125
+ },
+ "mean_member_std": 0.010309422388672829
+}
