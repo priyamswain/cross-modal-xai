@@ -31,9 +31,12 @@ def tta_views(x):
 
 
 @torch.no_grad()
-def ensemble_probs(models, loader, device, tta=True, mc_passes=0):
+def ensemble_probs(models, loader, device, tta=True, mc_passes=0, label=""):
     ys, means, member_probs = [], [], []
-    for x, y in loader:
+    n = len(loader)
+    for bi, (x, y) in enumerate(loader):
+        if bi % 5 == 0 or bi == n - 1:
+            print(f"  {label} batch {bi + 1}/{n}", flush=True)
         x = x.to(device)
         per_model = []
         for m in models:
@@ -63,7 +66,10 @@ def main():
     ap.add_argument("--data", default="chest_xray")
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--no-tta", action="store_true")
+    ap.add_argument("--workers", type=int, default=0, help="data loader workers (0 is safest on a Mac)")
     ap.add_argument("--mc-passes", type=int, default=0, help="also apply MC Dropout inside each model")
+    ap.add_argument("--rule", choices=["accuracy", "youden", "default"], default="youden",
+                    help="decision threshold: max validation accuracy, Youden's J on validation, or the fixed default 0.5")
     ap.add_argument("--defer", type=float, default=0.10, help="share of validation cases to flag as uncertain")
     ap.add_argument("--out", default="results/ensemble")
     a = ap.parse_args()
@@ -72,23 +78,29 @@ def main():
     print(f"Ensemble of {len(models)} model(s) on {device}; TTA {'off' if a.no_tta else 'on'}")
 
     split = json.load(open(os.path.splitext(a.weights[0])[0] + "_split.json"))
-    val_dl = DataLoader(XrayFolder([tuple(i) for i in split["val"]]), batch_size=a.batch, num_workers=2)
-    test_dl = DataLoader(XrayFolder(list_images(os.path.join(a.data, "test"))), batch_size=a.batch, num_workers=2)
+    val_dl = DataLoader(XrayFolder([tuple(i) for i in split["val"]]), batch_size=a.batch, num_workers=a.workers)
+    test_dl = DataLoader(XrayFolder(list_images(os.path.join(a.data, "test"))), batch_size=a.batch, num_workers=a.workers)
 
     # 1. Choose the threshold on validation only
-    yv, pv, _ = ensemble_probs(models, val_dl, device, not a.no_tta, a.mc_passes)
-    cands = np.linspace(0.05, 0.95, 181)
-    accs = [((pv >= t).astype(int) == yv).mean() for t in cands]
-    thr = float(cands[int(np.argmax(accs))])
-    print(f"Threshold chosen on validation: {thr:.3f} (validation accuracy {max(accs):.4f})")
+    yv, pv, _ = ensemble_probs(models, val_dl, device, not a.no_tta, a.mc_passes, "validation")
+    cands = np.linspace(0.01, 0.99, 197)
+    accs = np.array([((pv >= t).astype(int) == yv).mean() for t in cands])
+    sens = np.array([((pv >= t) & (yv == 1)).sum() / max((yv == 1).sum(), 1) for t in cands])
+    spec = np.array([((pv < t) & (yv == 0)).sum() / max((yv == 0).sum(), 1) for t in cands])
+    thr_acc = float(cands[int(np.argmax(accs))])
+    thr_youden = float(cands[int(np.argmax(sens + spec - 1))])
+    thr = {"youden": thr_youden, "accuracy": thr_acc, "default": 0.5}[a.rule]
+    print(f"Validation thresholds: max-accuracy {thr_acc:.3f}, Youden (balanced) {thr_youden:.3f}")
+    print(f"Using the '{a.rule}' rule: threshold {thr:.3f}")
     ent_val = binary_entropy(torch.tensor(pv)).numpy()
     ent_thr = float(np.quantile(ent_val, 1 - a.defer))
     print(f"Uncertainty threshold chosen on validation: entropy > {ent_thr:.4f} flags {a.defer:.0%} of cases")
 
     # 2. Test once
-    yt, pt, members = ensemble_probs(models, test_dl, device, not a.no_tta, a.mc_passes)
+    yt, pt, members = ensemble_probs(models, test_dl, device, not a.no_tta, a.mc_passes, "test")
     res = {"models": a.weights, "tta": not a.no_tta, "mc_passes": a.mc_passes,
-           "at_0.5": report(yt, pt, 0.5), "at_val_threshold": report(yt, pt, thr)}
+           "rule": a.rule, "at_0.5": report(yt, pt, 0.5), "at_val_threshold": report(yt, pt, thr),
+           "at_accuracy_rule": report(yt, pt, thr_acc), "at_youden_rule": report(yt, pt, thr_youden)}
 
     # 3. Uncertainty: entropy of the ensemble mean + disagreement between members
     ent = binary_entropy(torch.tensor(pt)).numpy()
@@ -117,7 +129,8 @@ def main():
     for k in ("accuracy", "auroc", "sensitivity", "specificity", "precision", "f1"):
         print(f"{k:12} {r[k]:.4f}")
     print("confusion   ", r["confusion"])
-    print(f"(at plain 0.5 threshold, accuracy would be {res['at_0.5']['accuracy']:.4f})")
+    print(f"(rule comparison - max-accuracy rule: {res['at_accuracy_rule']['accuracy']:.4f}, "
+          f"Youden rule: {res['at_youden_rule']['accuracy']:.4f}, plain 0.5: {res['at_0.5']['accuracy']:.4f})")
     print("\nSending the most uncertain cases to a radiologist:")
     for f, d in defer.items():
         print(f"  flag {f:>4}: accuracy on kept cases {d['accuracy_on_kept']:.4f}, "
